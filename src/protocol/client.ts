@@ -3,6 +3,7 @@ import {
   createNotification,
   createRequest,
   isJsonRpcNotification,
+  isJsonRpcRequest,
   isJsonRpcResponse,
   type JsonRpcId,
   type JsonRpcMessage,
@@ -294,11 +295,11 @@ export class McpClient {
         if (isJsonRpcResponse(message)) {
           const { latencyMs, method } = this.correlator.resolveResponse(message);
           this.traffic.record('in', message, { method, latencyMs, raw });
+        } else if (isJsonRpcRequest(message)) {
+          this.traffic.record('in', message, { method: message.method, raw });
         } else if (isJsonRpcNotification(message)) {
           this.traffic.record('in', message, { method: message.method, raw });
           this.emitter.emit('notification', message);
-        } else {
-          this.traffic.record('in', message, { method: message.method, raw });
         }
       }),
     );
