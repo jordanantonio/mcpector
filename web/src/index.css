@@ -9,3 +9,24 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 }
+
+@layer base {
+  :focus-visible { @apply outline-2 outline-offset-2 outline-cyan-400; }
+  button:enabled, summary { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed opacity-50; }
+  h2 { @apply text-lg font-semibold tracking-tight; }
+  h3 { @apply text-sm font-semibold text-slate-200; }
+  main { overflow-wrap: anywhere; }
+}
+
+@layer components {
+  .row { @apply flex flex-wrap items-center gap-3; }
+  .panel { @apply min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-5; }
+  .primary, .secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition;
+  }
+  .primary { @apply bg-cyan-400 text-slate-950 hover:bg-cyan-300; }
+  .secondary { @apply border border-slate-700 bg-slate-800 text-slate-200 hover:border-cyan-500; }
+  .field { @apply rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100; }
+  .muted { @apply text-xs leading-relaxed text-slate-400; }
+}

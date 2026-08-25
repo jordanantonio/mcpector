@@ -177,3 +177,5 @@ export function useInspectorState() {
     refreshProfiles,
   };
 }
+
+export type InspectorState = ReturnType<typeof useInspectorState>;
