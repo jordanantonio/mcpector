@@ -73,6 +73,12 @@ export function useInspectorState() {
   useEffect(() => {
     const source = new EventSource('/api/events');
 
+    source.addEventListener('history_clear', () => setHistory([]));
+    source.addEventListener('history', (evt) => {
+      const entry = JSON.parse(evt.data) as ToolCallHistoryEntry;
+      setHistory(prev => [entry, ...prev.filter(item => item.id !== entry.id)].slice(0, 200));
+    });
+
     source.addEventListener('traffic', (evt) => {
       const entry = JSON.parse((evt as MessageEvent).data) as TrafficEntry;
       setTraffic((prev) => [...prev.slice(-1999), entry]);
@@ -128,9 +134,7 @@ export function useInspectorState() {
   }, []);
 
   const callTool = useCallback(async (name: string, args: Record<string, unknown>) => {
-    const entry = await api.callTool(name, args);
-    setHistory((prev) => [entry, ...prev].slice(0, 200));
-    return entry;
+    return api.callTool(name, args);
   }, []);
 
   const clearTraffic = useCallback(async () => {

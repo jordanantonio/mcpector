@@ -1,12 +1,14 @@
+import { History } from './components/History';
 import { Tools } from './components/Tools';
 import { useState } from 'react';
-import { Wrench, RefreshCw, Server } from 'lucide-react';
+import { History as HistoryIcon, Wrench, RefreshCw, Server } from 'lucide-react';
 import { ConnectionBar } from './components/ConnectionBar';
 import { JsonViewer } from './components/JsonViewer';
 import { useInspectorState } from './hooks/useInspectorState';
 
 const tabs = [
   { name: 'Tools', icon: Wrench },
+  { name: 'History', icon: HistoryIcon },
   { name: 'Overview', icon: Server },
 ] as const;
 
@@ -50,6 +52,7 @@ export function App() {
         ) : (
           <div key={status.target}>
             {active === 'Tools' && <Tools tools={inspector.tools} callTool={inspector.callTool} />}
+            {active === 'History' && <History history={inspector.history} clearHistory={inspector.clearHistory} />}
             {active === 'Overview' && (
               <section className="panel space-y-4">
                 <h2>Initialize response</h2>

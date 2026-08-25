@@ -91,6 +91,7 @@ export class SessionManager {
 
   async connect(req: ConnectRequest): Promise<SessionStatus> {
     await this.disconnect();
+    this.clearCallHistory();
     this.traffic.clear();
     this.stderrLogs.length = 0;
     this.hub.broadcast('stderr_clear', {});
@@ -206,7 +207,7 @@ export class SessionManager {
         isError: Boolean(result.isError),
         result,
       };
-      this.recordHistory(entry);
+      if (client === this.client) this.recordHistory(entry);
       return entry;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -221,7 +222,7 @@ export class SessionManager {
         isError: true,
         error: message,
       };
-      this.recordHistory(entry);
+      if (client === this.client) this.recordHistory(entry);
       return entry;
     }
   }
@@ -286,10 +287,12 @@ export class SessionManager {
 
   clearCallHistory(): void {
     this.callHistory.length = 0;
+    this.hub.broadcast('history_clear', {});
   }
 
   private recordHistory(entry: ToolCallHistoryEntry): void {
     this.callHistory.unshift(entry);
+    this.hub.broadcast('history', entry);
     if (this.callHistory.length > 200) this.callHistory.pop();
   }
 
