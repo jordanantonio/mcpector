@@ -1,9 +1,10 @@
+import { Traffic } from './components/Traffic';
 import { Prompts } from './components/Prompts';
 import { Resources } from './components/Resources';
 import { History } from './components/History';
 import { Tools } from './components/Tools';
 import { useState } from 'react';
-import { History as HistoryIcon, Wrench, Files, MessagesSquare, RefreshCw, Server } from 'lucide-react';
+import { History as HistoryIcon, Wrench, Files, MessagesSquare, ArrowLeftRight, RefreshCw, Server } from 'lucide-react';
 import { ConnectionBar } from './components/ConnectionBar';
 import { JsonViewer } from './components/JsonViewer';
 import { useInspectorState } from './hooks/useInspectorState';
@@ -13,6 +14,7 @@ const tabs = [
   { name: 'History', icon: HistoryIcon },
   { name: 'Resources', icon: Files },
   { name: 'Prompts', icon: MessagesSquare },
+  { name: 'Traffic', icon: ArrowLeftRight },
   { name: 'Overview', icon: Server },
 ] as const;
 
@@ -59,6 +61,7 @@ export function App() {
             {active === 'History' && <History history={inspector.history} clearHistory={inspector.clearHistory} />}
             {active === 'Resources' && <Resources resources={inspector.resources} />}
             {active === 'Prompts' && <Prompts prompts={inspector.prompts} />}
+            {active === 'Traffic' && <Traffic traffic={inspector.traffic} clearTraffic={inspector.clearTraffic} />}
             {active === 'Overview' && (
               <section className="panel space-y-4">
                 <h2>Initialize response</h2>

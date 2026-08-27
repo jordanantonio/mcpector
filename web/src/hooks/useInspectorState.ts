@@ -81,7 +81,7 @@ export function useInspectorState() {
 
     source.addEventListener('traffic', (evt) => {
       const entry = JSON.parse((evt as MessageEvent).data) as TrafficEntry;
-      setTraffic((prev) => [...prev.slice(-1999), entry]);
+      setTraffic((prev) => [...prev.slice(-2999), entry]);
     });
 
     source.addEventListener('traffic_clear', () => {
