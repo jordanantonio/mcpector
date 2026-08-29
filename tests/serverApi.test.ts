@@ -11,6 +11,14 @@ describe('Inspector HTTP Bridge API', () => {
     }
   });
 
+  it('restricts browser access to the inspector origin', async () => {
+    handle = await startInspectorServer({ port: 0 });
+    const url = handle.url + '/api/status';
+    expect((await fetch(url, { headers: { Origin: handle.url } })).status).toBe(200);
+    expect((await fetch(url, { headers: { Origin: 'https://example.org' } })).status).toBe(403);
+    expect((await fetch(url, { headers: { Origin: 'null' } })).status).toBe(403);
+  });
+
   it('connects to demo server, invokes tools, runs doctor, and exports traffic', async () => {
     handle = await startInspectorServer({ port: 0, host: '127.0.0.1' });
 

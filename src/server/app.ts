@@ -41,12 +41,27 @@ export function resolveWebDistDir(): string {
 }
 
 export function createInspectorApp(options: {
+  host?: string;
   webDir?: string;
   profiles?: ProfileStore;
 } = {}): { app: Express; session: SessionManager; hub: SseHub } {
   const app = express();
   const hub = new SseHub();
   const session = new SessionManager(hub);
+
+  // This API can start local processes. Reject foreign browser origins and hosts
+  // before parsing requests, including requests to the event stream.
+  const hosts = new Set(['127.0.0.1', 'localhost', '[::1]', (options.host ?? '127.0.0.1').toLowerCase()]);
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    if (!hosts.has(req.hostname?.toLowerCase()) ||
+        (origin && origin !== req.protocol + '://' + req.get('host'))) {
+      res.status(403).json({ error: 'Untrusted inspector host or origin' });
+      return;
+    }
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
 
   app.use(express.json({ limit: '10mb' }));
   app.use('/api', createApiRouter(session, hub, options.profiles));
@@ -73,26 +88,30 @@ export async function startInspectorServer(
   const host = options.host ?? '127.0.0.1';
   const requestedPort = options.port ?? 6274;
   const { app, session, hub } = createInspectorApp({
+    host,
     webDir: options.webDir,
     profiles: options.profiles,
   });
 
-  if (options.initialConnection) {
-    await session.connect(options.initialConnection);
-  }
-
   const server = http.createServer(app);
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(requestedPort, host, () => {
-      server.off('error', reject);
-      resolve();
+  try {
+    if (options.initialConnection) await session.connect(options.initialConnection);
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(requestedPort, host, () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  });
+  } catch (error) {
+    hub.close();
+    await session.disconnect();
+    throw error;
+  }
 
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : requestedPort;
-  const url = `http://${host}:${port}`;
+  const url = `http://${host.includes(':') ? `[${host}]` : host}:${port}`;
 
   return {
     app,
