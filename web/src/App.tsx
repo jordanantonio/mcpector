@@ -1,10 +1,12 @@
+import { Doctor } from './components/Doctor';
+import { Stderr } from './components/Stderr';
 import { Traffic } from './components/Traffic';
 import { Prompts } from './components/Prompts';
 import { Resources } from './components/Resources';
 import { History } from './components/History';
 import { Tools } from './components/Tools';
 import { useState } from 'react';
-import { History as HistoryIcon, Wrench, Files, MessagesSquare, ArrowLeftRight, RefreshCw, Server } from 'lucide-react';
+import { History as HistoryIcon, Wrench, Files, MessagesSquare, ArrowLeftRight, Terminal, Stethoscope, RefreshCw, Server } from 'lucide-react';
 import { ConnectionBar } from './components/ConnectionBar';
 import { JsonViewer } from './components/JsonViewer';
 import { useInspectorState } from './hooks/useInspectorState';
@@ -15,6 +17,8 @@ const tabs = [
   { name: 'Resources', icon: Files },
   { name: 'Prompts', icon: MessagesSquare },
   { name: 'Traffic', icon: ArrowLeftRight },
+  { name: 'Stderr', icon: Terminal },
+  { name: 'Doctor', icon: Stethoscope },
   { name: 'Overview', icon: Server },
 ] as const;
 
@@ -49,7 +53,10 @@ export function App() {
             <RefreshCw size={14} /> Refresh
           </button>
         </div>
-        {!status?.connected ? (
+        {active === 'Traffic' && <Traffic traffic={inspector.traffic} clearTraffic={inspector.clearTraffic} />}
+        {active === 'Stderr' && <Stderr stderr={inspector.stderr} clearStderr={inspector.clearStderr} />}
+        {active === 'History' && <History history={inspector.history} clearHistory={inspector.clearHistory} />}
+        {!['History', 'Traffic', 'Stderr'].includes(active) && (!status?.connected ? (
           <section className="panel py-16 text-center">
             <Server className="mx-auto mb-3 text-cyan-400" />
             <h2>{connecting ? 'Connecting…' : 'Connect an MCP server'}</h2>
@@ -58,10 +65,9 @@ export function App() {
         ) : (
           <div key={status.target}>
             {active === 'Tools' && <Tools tools={inspector.tools} callTool={inspector.callTool} />}
-            {active === 'History' && <History history={inspector.history} clearHistory={inspector.clearHistory} />}
             {active === 'Resources' && <Resources resources={inspector.resources} />}
             {active === 'Prompts' && <Prompts prompts={inspector.prompts} />}
-            {active === 'Traffic' && <Traffic traffic={inspector.traffic} clearTraffic={inspector.clearTraffic} />}
+            {active === 'Doctor' && <Doctor />}
             {active === 'Overview' && (
               <section className="panel space-y-4">
                 <h2>Initialize response</h2>
@@ -70,7 +76,7 @@ export function App() {
               </section>
             )}
           </div>
-        )}
+        ))}
       </main>
     </>
   );
