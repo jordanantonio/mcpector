@@ -145,12 +145,16 @@ export class RequestCorrelator {
     return true;
   }
 
+  reject(id: JsonRpcId, reason: unknown): void {
+    const entry = this.pending.get(id);
+    if (!entry) return;
+    this.pending.delete(id);
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.reject(reason);
+  }
+
   rejectAll(reason: Error): void {
-    for (const [id, entry] of this.pending.entries()) {
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.reject(reason);
-      this.pending.delete(id);
-    }
+    for (const id of this.pending.keys()) this.reject(id, reason);
   }
 
   get pendingCount(): number {

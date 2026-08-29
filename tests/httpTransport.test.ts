@@ -14,6 +14,36 @@ describe('HttpTransport', () => {
     }
   });
 
+  it('propagates failed HTTP sends without issuing a second cancellation request', async () => {
+    let requests = 0;
+    const transport = new HttpTransport({
+      url: 'https://example.invalid',
+      fetchImpl: async () => {
+        requests++;
+        return new Response('denied', { status: 403 });
+      },
+    });
+    const client = new McpClient({ transport });
+    await expect(client.connect()).rejects.toThrow('HTTP 403');
+    expect(requests).toBe(1);
+    await client.close();
+  });
+
+  it('times out while waiting for HTTP headers', async () => {
+    const transport = new HttpTransport({
+      url: 'https://example.invalid',
+      fetchImpl: async (_url, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('closed')));
+      }),
+    });
+    const client = new McpClient({ transport, defaultTimeoutMs: 25 });
+    try {
+      await expect(client.connect()).rejects.toThrow('timed out');
+    } finally {
+      await client.close();
+    }
+  });
+
   it('communicates over JSON and SSE responses with auth and session headers', async () => {
     let observedAuth: string | undefined;
     let observedSessionOnSecondCall: string | undefined;

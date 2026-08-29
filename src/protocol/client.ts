@@ -256,12 +256,8 @@ export class McpClient {
     const pending = this.correlator.track<T>(id, method, options?.timeoutMs, options?.signal);
 
     this.traffic.record('out', req, { method });
-    try {
-      await this.transport.send(req);
-    } catch (err) {
-      this.correlator.cancel(id, (err as Error).message);
-      throw err;
-    }
+    // A stream can stay open after the reply, or longer than the request timeout.
+    void this.transport.send(req).catch(err => this.correlator.reject(id, err));
 
     return pending;
   }
