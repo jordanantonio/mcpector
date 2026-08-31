@@ -23,7 +23,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc -p web/tsconfig.json --noEmit",
     "pretest": "npm run build:server",
-    "pretest:watch": "npm run build:server"
+    "pretest:watch": "npm run build:server",
+    "smoke": "node scripts/smoke.mjs",
+    "prepack": "npm run build"
   },
   "keywords": [
     "mcp",
