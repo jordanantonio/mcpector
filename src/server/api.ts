@@ -6,12 +6,24 @@ import { diffJson } from '../traffic/diff.js';
 import type { SessionManager, ConnectRequest } from './sessionManager.js';
 import type { SseHub } from './sseHub.js';
 
+function isConnectRequest(body: unknown): body is ConnectRequest {
+  if (!body || typeof body !== 'object' || !('mode' in body)) return false;
+  if (body.mode === 'demo') return true;
+  if (body.mode === 'stdio') {
+    return 'command' in body && typeof body.command === 'string' && !!body.command.trim() &&
+      (!('args' in body) || (Array.isArray(body.args) && body.args.every(arg => typeof arg === 'string')));
+  }
+  if (body.mode !== 'http' || !('url' in body) || typeof body.url !== 'string') return false;
+  return URL.canParse(body.url) && ['http:', 'https:'].includes(new URL(body.url).protocol);
+}
+
 export function createApiRouter(
   session: SessionManager,
   hub: SseHub,
   profiles = new ProfileStore(),
 ): Router {
   const router = Router();
+  let connecting = false;
 
   router.get('/events', (_req: Request, res: Response) => {
     hub.subscribe(res);
@@ -22,16 +34,21 @@ export function createApiRouter(
   });
 
   router.post('/connect', async (req: Request, res: Response) => {
+    if (!isConnectRequest(req.body)) {
+      res.status(400).json({ error: 'Expected demo, a stdio command, or an HTTP(S) URL' });
+      return;
+    }
+    if (connecting) {
+      res.status(409).json({ error: 'Another connection is in progress' });
+      return;
+    }
+    connecting = true;
     try {
-      const body = req.body as ConnectRequest;
-      if (!body || typeof body !== 'object' || !('mode' in body)) {
-        res.status(400).json({ error: 'Invalid connect request payload' });
-        return;
-      }
-      const status = await session.connect(body);
-      res.json(status);
+      res.json(await session.connect(req.body));
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
+    } finally {
+      connecting = false;
     }
   });
 

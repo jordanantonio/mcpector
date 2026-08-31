@@ -19,6 +19,19 @@ describe('Inspector HTTP Bridge API', () => {
     expect((await fetch(url, { headers: { Origin: 'null' } })).status).toBe(403);
   });
 
+  it('preserves the active demo when a replacement target is invalid', async () => {
+    handle = await startInspectorServer({ port: 0, initialConnection: { mode: 'demo' } });
+    for (const body of [{ mode: 'unknown' }, { mode: 'stdio' }, { mode: 'http', url: 'bad' }]) {
+      const result = await fetch(handle.url + '/api/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      expect(result.status).toBe(400);
+    }
+    expect(handle.session.getStatus()).toMatchObject({ connected: true, mode: 'demo' });
+  });
+
   it('connects to demo server, invokes tools, runs doctor, and exports traffic', async () => {
     handle = await startInspectorServer({ port: 0, host: '127.0.0.1' });
 
