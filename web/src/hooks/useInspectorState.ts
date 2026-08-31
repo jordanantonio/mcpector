@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import type {
   ConnectionProfile,
@@ -25,7 +25,11 @@ export function useInspectorState() {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const revision = useRef(0);
+  const localConnect = useRef(false);
+
   const refreshCapabilities = useCallback(async (currentStatus: SessionStatus) => {
+    const request = ++revision.current;
     if (!currentStatus.connected) {
       setTools([]);
       setResources([]);
@@ -33,19 +37,24 @@ export function useInspectorState() {
       return;
     }
 
-    const reportError = (err: Error) => setError(err.message);
+    const reportError = (err: Error) => {
+      if (request === revision.current) setError(err.message);
+    };
     const [toolsRes, resourcesRes, promptsRes] = await Promise.all([
       api.listTools().catch(err => { reportError(err); return { tools: [] }; }),
       api.listResources().catch(err => { reportError(err); return { resources: [] }; }),
       api.listPrompts().catch(err => { reportError(err); return { prompts: [] }; }),
     ]);
 
+    if (request !== revision.current) return;
     setTools(toolsRes.tools);
     setResources(resourcesRes.resources);
     setPrompts(promptsRes.prompts);
   }, []);
 
   const refreshAll = useCallback(async () => {
+    const request = ++revision.current;
+    setError(null);
     try {
       const [st, tr, se, hi, pr, di] = await Promise.all([
         api.getStatus(),
@@ -55,6 +64,7 @@ export function useInspectorState() {
         api.getProfiles(),
         api.discoverServers(),
       ]);
+      if (request !== revision.current) return;
       setStatus(st);
       setTraffic(tr.entries);
       setStderr(se.entries);
@@ -68,11 +78,12 @@ export function useInspectorState() {
   }, [refreshCapabilities]);
 
   useEffect(() => {
-    void refreshAll();
-  }, [refreshAll]);
-
-  useEffect(() => {
     const source = new EventSource('/api/events');
+    // Rebuild the snapshot after a stream interruption as events are not replayed.
+    source.onopen = () => {
+      if (!localConnect.current) void refreshAll();
+    };
+    source.onerror = () => setError('Lost contact with the inspector. Retrying…');
 
     source.addEventListener('history_clear', () => setHistory([]));
     source.addEventListener('history', (evt) => {
@@ -103,15 +114,19 @@ export function useInspectorState() {
     source.addEventListener('status', (evt) => {
       const next = JSON.parse((evt as MessageEvent).data) as SessionStatus;
       setStatus(next);
+      if (!localConnect.current || !next.connected) void refreshCapabilities(next);
     });
 
     return () => {
+      revision.current++;
       source.close();
     };
-  }, []);
+  }, [refreshAll, refreshCapabilities]);
 
   const connect = useCallback(
     async (payload: Record<string, unknown>) => {
+      localConnect.current = true;
+      revision.current++;
       setConnecting(true);
       setError(null);
       try {
@@ -121,6 +136,7 @@ export function useInspectorState() {
       } catch (err) {
         setError((err as Error).message);
       } finally {
+        localConnect.current = false;
         setConnecting(false);
       }
     },

@@ -80,3 +80,11 @@ it('reads demo resources, expands prompts, diagnoses the server and clears stder
   click('Clear stderr');
   await screen.findByText(/No stderr output/);
 });
+
+it('refreshes tools when another client reconnects the bridge', async () => {
+  await server.session.disconnect();
+  await screen.findByText('Disconnected');
+  await server.session.connect({ mode: 'demo' });
+  await screen.findByRole('heading', { name: 'calculator' });
+  expect(screen.getByRole('button', { name: 'Run tool' })).toBeTruthy();
+});
