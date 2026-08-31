@@ -67,7 +67,7 @@ export class SessionManager {
   private readonly hub: SseHub;
   private historyCounter = 0;
 
-  constructor(hub: SseHub) {
+  constructor(hub: SseHub, private readonly defaultTimeoutMs?: number) {
     this.hub = hub;
     this.traffic.onEntry((entry) => {
       this.hub.broadcast('traffic', entry);
@@ -124,6 +124,7 @@ export class SessionManager {
     const client = new McpClient({
       transport,
       traffic: this.traffic,
+      defaultTimeoutMs: this.defaultTimeoutMs,
     });
 
     client.on('stderr', (entry) => {

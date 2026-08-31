@@ -94,8 +94,11 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       continue;
     }
     if ((token === '-p' || token === '--port') && mainArgs[i + 1]) {
-      const parsed = Number.parseInt(mainArgs[++i], 10);
-      if (!Number.isNaN(parsed) && parsed >= 0) result.port = parsed;
+      const parsed = Number(mainArgs[++i]);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) {
+        throw new Error('Expected a port from 0 to 65535');
+      }
+      result.port = parsed;
       continue;
     }
     if (token === '--host' && mainArgs[i + 1]) {
@@ -103,8 +106,9 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       continue;
     }
     if (token === '--timeout' && mainArgs[i + 1]) {
-      const parsed = Number.parseInt(mainArgs[++i], 10);
-      if (!Number.isNaN(parsed) && parsed > 0) result.timeoutMs = parsed;
+      const parsed = Number(mainArgs[++i]);
+      if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new Error('Expected a positive timeout in ms');
+      result.timeoutMs = parsed;
       continue;
     }
     if (token === '--token' && mainArgs[i + 1]) {
@@ -134,6 +138,10 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       continue;
     }
 
+    if (token.startsWith('-')) throw new Error('Unknown option or missing value: ' + token);
+    if (result.command !== 'call' || result.positionals.length) {
+      throw new Error('Unexpected argument: ' + token + '. Use -- before a server command.');
+    }
     result.positionals.push(token);
   }
 

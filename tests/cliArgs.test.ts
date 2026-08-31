@@ -69,3 +69,11 @@ describe('CLI argument parser and formatter', () => {
     expect(table).toContain('calculator  tool');
   });
 });
+
+describe('invalid CLI arguments', () => {
+  it.each([['unknown'], ['--url'], ['-p', '99999'], ['--timeout', '5s'], ['--typo']])(
+    'rejects %s instead of starting an unintended inspector', (...argv) => {
+      expect(() => parseCliArgs(argv)).toThrow();
+    },
+  );
+});

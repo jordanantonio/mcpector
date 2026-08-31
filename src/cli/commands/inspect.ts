@@ -7,11 +7,11 @@ import { resolveConnectRequest } from '../resolveTarget.js';
 function openBrowser(url: string): void {
   try {
     if (process.platform === 'darwin') {
-      spawn('open', [url], { stdio: 'ignore', detached: true }).unref();
+      spawn('open', [url], { stdio: 'ignore', detached: true }).on('error', () => console.warn('Could not open the browser. Open ' + url)).unref();
     } else if (process.platform === 'win32') {
-      spawn('cmd', ['/c', 'start', '', url], { stdio: 'ignore', detached: true }).unref();
+      spawn('cmd', ['/c', 'start', '', url], { stdio: 'ignore', detached: true }).on('error', () => console.warn('Could not open the browser. Open ' + url)).unref();
     } else {
-      spawn('xdg-open', [url], { stdio: 'ignore', detached: true }).unref();
+      spawn('xdg-open', [url], { stdio: 'ignore', detached: true }).on('error', () => console.warn('Could not open the browser. Open ' + url)).unref();
     }
   } catch {
     // Best-effort browser open
@@ -24,6 +24,7 @@ export async function runInspectCommand(args: ParsedCliArgs): Promise<number> {
     host: args.host,
     port: args.port,
     initialConnection,
+    defaultTimeoutMs: args.timeoutMs,
   });
 
   console.log('');

@@ -12,6 +12,7 @@ export interface InspectorServerOptions {
   host?: string;
   port?: number;
   webDir?: string;
+  defaultTimeoutMs?: number;
   profiles?: ProfileStore;
   initialConnection?: ConnectRequest;
 }
@@ -43,11 +44,12 @@ export function resolveWebDistDir(): string {
 export function createInspectorApp(options: {
   host?: string;
   webDir?: string;
+  defaultTimeoutMs?: number;
   profiles?: ProfileStore;
 } = {}): { app: Express; session: SessionManager; hub: SseHub } {
   const app = express();
   const hub = new SseHub();
-  const session = new SessionManager(hub);
+  const session = new SessionManager(hub, options.defaultTimeoutMs);
 
   // This API can start local processes. Reject foreign browser origins and hosts
   // before parsing requests, including requests to the event stream.
@@ -90,6 +92,7 @@ export async function startInspectorServer(
   const { app, session, hub } = createInspectorApp({
     host,
     webDir: options.webDir,
+    defaultTimeoutMs: options.defaultTimeoutMs,
     profiles: options.profiles,
   });
 

@@ -48,9 +48,8 @@ ${style('OPTIONS', 'bold')}
 `;
 
 export async function runCli(argv: string[]): Promise<number> {
-  const args = parseCliArgs(argv);
-
   try {
+    const args = parseCliArgs(argv);
     switch (args.command) {
       case 'help':
         console.log(HELP_TEXT.trimStart());
