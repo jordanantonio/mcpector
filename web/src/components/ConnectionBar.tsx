@@ -20,6 +20,7 @@ interface ConnectionBarProps {
   connecting: boolean;
   onConnect: (payload: Record<string, unknown>) => Promise<void>;
   onDisconnect: () => Promise<void>;
+  onError: (message: string) => void;
   onProfilesChanged: () => Promise<void>;
 }
 
@@ -32,6 +33,7 @@ export function ConnectionBar({
   connecting,
   onConnect,
   onDisconnect,
+  onError,
   onProfilesChanged,
 }: ConnectionBarProps) {
   const [mode, setMode] = useState<ModeTab>('demo');
@@ -41,15 +43,29 @@ export function ConnectionBar({
   const [authToken, setAuthToken] = useState('');
   const [pingMs, setPingMs] = useState<number | null>(null);
 
+  const reportError = (err: Error) => onError(err.message);
+
+  const parseArguments = () => {
+    const input = argsText.trim();
+    if (!input.startsWith('[')) return input.split(/\s+/).filter(Boolean);
+    const args = JSON.parse(input);
+    if (!Array.isArray(args) || !args.every(value => typeof value === 'string')) {
+      throw new Error('Expected a JSON array of strings.');
+    }
+    return args;
+  };
+
+  const removeProfile = async (name: string) => {
+    if (!window.confirm('Delete saved profile “' + name + '”?')) return;
+    await api.deleteProfile(name);
+    await onProfilesChanged();
+  };
+
   const handleConnect = async () => {
     if (mode === 'demo') {
       await onConnect({ mode: 'demo' });
     } else if (mode === 'stdio') {
-      const parsedArgs = argsText
-        .trim()
-        .split(/\s+/)
-        .filter((s) => s.length > 0);
-      await onConnect({ mode: 'stdio', command: command.trim(), args: parsedArgs });
+      await onConnect({ mode: 'stdio', command: command.trim(), args: parseArguments() });
     } else if (mode === 'http') {
       await onConnect({
         mode: 'http',
@@ -67,10 +83,7 @@ export function ConnectionBar({
         name: name.trim(),
         transport: 'stdio',
         command: command.trim(),
-        args: argsText
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean),
+        args: parseArguments(),
       });
     } else if (mode === 'http') {
       await api.saveProfile({
@@ -87,8 +100,9 @@ export function ConnectionBar({
       const res = await api.ping();
       setPingMs(res.latencyMs);
       setTimeout(() => setPingMs(null), 3000);
-    } catch {
+    } catch (err) {
       setPingMs(null);
+      reportError(err as Error);
     }
   };
 
@@ -122,7 +136,7 @@ export function ConnectionBar({
               </button>
               <button
                 type="button"
-                onClick={() => void onDisconnect()}
+                onClick={() => void onDisconnect().catch(reportError)}
                 className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition"
               >
                 <Unplug className="h-3.5 w-3.5" />
@@ -134,7 +148,7 @@ export function ConnectionBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-xs">
+        <div className="inline-flex flex-wrap rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-xs">
           {(
             [
               { id: 'demo', label: 'Demo', icon: Play },
@@ -178,12 +192,12 @@ export function ConnectionBar({
             <input
               value={argsText}
               onChange={(e) => setArgsText(e.target.value)}
-              placeholder="Arguments..."
+              placeholder="Arguments or JSON string array"
               className="min-w-56 flex-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
             />
             <button
               type="button"
-              onClick={() => void handleSaveProfile()}
+              onClick={() => void handleSaveProfile().catch(reportError)}
               className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:border-slate-500"
             >
               Save
@@ -208,7 +222,7 @@ export function ConnectionBar({
             />
             <button
               type="button"
-              onClick={() => void handleSaveProfile()}
+              onClick={() => void handleSaveProfile().catch(reportError)}
               className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:border-slate-500"
             >
               Save
@@ -225,30 +239,37 @@ export function ConnectionBar({
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {profiles.map((p) => (
+                  <div key={p.name} className="flex gap-1">
                   <button
-                    key={`p-${p.name}`}
+                    disabled={connecting}
                     type="button"
                     onClick={() =>
                       void onConnect(
                         p.transport === 'http'
                           ? { mode: 'http', url: p.url, headers: p.headers }
-                          : { mode: 'stdio', command: p.command, args: p.args },
+                          : { mode: 'stdio', command: p.command, args: p.args, env: p.env },
                       )
                     }
                     className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs text-cyan-200 hover:bg-cyan-500/20"
                   >
                     ★ {p.name}
                   </button>
+                  <button type="button" aria-label={'Delete ' + p.name}
+                    className="px-1 text-slate-400 hover:text-rose-300"
+                    onClick={() => void removeProfile(p.name).catch(reportError)}>×</button>
+                  </div>
                 ))}
                 {discovered.map((d) => (
                   <button
+                    disabled={connecting}
+                    title={d.sourcePath}
                     key={`d-${d.source}-${d.name}`}
                     type="button"
                     onClick={() =>
                       void onConnect(
                         d.transport === 'http'
                           ? { mode: 'http', url: d.url, headers: d.headers }
-                          : { mode: 'stdio', command: d.command, args: d.args },
+                          : { mode: 'stdio', command: d.command, args: d.args, env: d.env },
                       )
                     }
                     className="rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200 hover:border-cyan-500/50"
@@ -265,7 +286,7 @@ export function ConnectionBar({
           <button
             type="button"
             disabled={connecting}
-            onClick={() => void handleConnect()}
+            onClick={() => void handleConnect().catch(reportError)}
             className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 transition"
           >
             <Plug className="h-3.5 w-3.5" />

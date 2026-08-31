@@ -189,6 +189,7 @@ export interface ConnectionProfile {
   transport: 'stdio' | 'http';
   command?: string;
   args?: string[];
+  env?: Record<string, string>;
   url?: string;
   headers?: Record<string, string>;
   createdAt?: string;
@@ -201,6 +202,7 @@ export interface DiscoveredServer {
   transport: 'stdio' | 'http';
   command?: string;
   args?: string[];
+  env?: Record<string, string>;
   url?: string;
   headers?: Record<string, string>;
 }

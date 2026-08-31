@@ -33,10 +33,11 @@ export function useInspectorState() {
       return;
     }
 
+    const reportError = (err: Error) => setError(err.message);
     const [toolsRes, resourcesRes, promptsRes] = await Promise.all([
-      api.listTools().catch(() => ({ tools: [] })),
-      api.listResources().catch(() => ({ resources: [] })),
-      api.listPrompts().catch(() => ({ prompts: [] })),
+      api.listTools().catch(err => { reportError(err); return { tools: [] }; }),
+      api.listResources().catch(err => { reportError(err); return { resources: [] }; }),
+      api.listPrompts().catch(err => { reportError(err); return { prompts: [] }; }),
     ]);
 
     setTools(toolsRes.tools);
@@ -96,6 +97,8 @@ export function useInspectorState() {
     source.addEventListener('stderr_clear', () => {
       setStderr([]);
     });
+
+    source.addEventListener('session_error', evt => setError(JSON.parse(evt.data).message));
 
     source.addEventListener('status', (evt) => {
       const next = JSON.parse((evt as MessageEvent).data) as SessionStatus;

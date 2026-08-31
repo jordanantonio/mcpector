@@ -31,7 +31,7 @@ export function App() {
     <>
       <ConnectionBar status={status} connecting={connecting} profiles={inspector.profiles}
         discovered={inspector.discovered} onConnect={inspector.connect}
-        onDisconnect={inspector.disconnect} onProfilesChanged={inspector.refreshProfiles} />
+        onError={setError} onDisconnect={inspector.disconnect} onProfilesChanged={inspector.refreshProfiles} />
       <main className="mx-auto max-w-screen-2xl space-y-5 p-4 text-sm sm:p-6">
         {error && (
           <div role="alert" className="row rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-rose-200">
